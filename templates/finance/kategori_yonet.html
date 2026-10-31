@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="text-secondary mb-0"><i class="fa-solid fa-tags"></i> Kategoriler</h4>
+    <a href="{% url 'profil' %}" class="btn btn-sm btn-outline-secondary"><i class="fa-solid fa-arrow-left"></i> Geri</a>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <!-- Yeni Kategori Ekleme Formu -->
+        <form method="POST" class="d-flex gap-2 mb-4">
+            {% csrf_token %}
+            {{ form.isim }}
+            <button type="submit" class="btn btn-primary fw-bold text-nowrap">
+                <i class="fa-solid fa-plus"></i> Ekle
+            </button>
+        </form>
+
+        <!-- Mevcut Kategoriler Listesi -->
+        <ul class="list-group">
+            {% for kategori in kategoriler %}
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                <span>{{ kategori.isim }}</span>
+                <a href="{% url 'kategori_sil' kategori.id %}" class="text-danger px-2" onclick="return confirm('Bu kategoriyi silmek istediğinize emin misiniz?');">
+                    <i class="fa-solid fa-trash"></i>
+                </a>
+            </li>
+            {% empty %}
+            <li class="list-group-item text-muted text-center">Henüz bir kategori eklemediniz.</li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+{% endblock %}

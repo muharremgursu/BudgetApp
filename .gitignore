@@ -1,0 +1,18 @@
+# Django ve Python önbellekleri
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Sanal Ortam
+venv/
+env/
+
+# Ortam Değişkenleri (Burası en önemlisi)
+.env
+
+# Veritabanı
+db.sqlite3
+
+# Medya ve Statik Dosyalar
+/media/
+/staticfiles/

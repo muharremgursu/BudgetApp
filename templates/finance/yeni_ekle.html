@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h4 class="mb-4 text-secondary"><i class="fa-solid fa-plus-circle"></i> Yeni İşlem Ekle</h4>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form method="POST">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label class="form-label text-muted small mb-1">Başlık</label>
+                {{ form.baslik }}
+            </div>
+            
+            <div class="row">
+                <div class="col-6 mb-3">
+                    <label class="form-label text-muted small mb-1">İşlem Tipi</label>
+                    {{ form.islem_tipi }}
+                </div>
+                <div class="col-6 mb-3">
+                    <label class="form-label text-muted small mb-1">Kategori</label>
+                    {{ form.kategori }}
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-6 mb-3">
+                    <label class="form-label text-muted small mb-1">Tutar (₺)</label>
+                    {{ form.tutar }}
+                </div>
+                <div class="col-6 mb-3">
+                    <label class="form-label text-muted small mb-1">Tarih</label>
+                    {{ form.tarih }}
+                </div>
+            </div>
+
+            <hr class="text-muted">
+
+            <div class="mb-3">
+                <label class="form-label text-muted small mb-1">Tekrar Tipi</label>
+                {{ form.tekrar_tipi }}
+            </div>
+            
+            <div class="row">
+                <div class="col-6 mb-3">
+                    <label class="form-label text-muted small mb-1">Mevcut Taksit</label>
+                    {{ form.mevcut_taksit }}
+                </div>
+                <div class="col-6 mb-3">
+                    <label class="form-label text-muted small mb-1">Toplam Taksit</label>
+                    {{ form.toplam_taksit }}
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label text-muted small mb-1">Durum</label>
+                {{ form.durum }}
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 py-2 fw-bold">
+                <i class="fa-solid fa-save"></i> İşlemi Kaydet
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
