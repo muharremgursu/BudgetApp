@@ -7,6 +7,20 @@
     <div class="card-body">
         <form method="POST">
             {% csrf_token %}
+
+            {% if form.errors %}
+            <div class="alert alert-danger py-2 small">
+                {% for field in form %}
+                    {% for error in field.errors %}
+                        <div><strong>{{ field.label }}:</strong> {{ error }}</div>
+                    {% endfor %}
+                {% endfor %}
+                {% for error in form.non_field_errors %}
+                    <div>{{ error }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
             <div class="mb-3">
                 <label class="form-label text-muted small mb-1">Başlık</label>
                 {{ form.baslik }}
@@ -39,9 +53,10 @@
             <div class="mb-3">
                 <label class="form-label text-muted small mb-1">Tekrar Tipi</label>
                 {{ form.tekrar_tipi }}
+                <div id="tekrarBilgi" class="form-text text-primary small mt-1 d-none"></div>
             </div>
             
-            <div class="row">
+            <div id="taksitAlanlari" class="row d-none">
                 <div class="col-6 mb-3">
                     <label class="form-label text-muted small mb-1">Mevcut Taksit</label>
                     {{ form.mevcut_taksit }}
@@ -63,4 +78,39 @@
         </form>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const tekrarSelect = document.getElementById('id_tekrar_tipi');
+    const taksitAlanlari = document.getElementById('taksitAlanlari');
+    const tekrarBilgi = document.getElementById('tekrarBilgi');
+    const tutarInput = document.getElementById('id_tutar');
+
+    function tekrarAlanlariniGuncelle() {
+        const secim = tekrarSelect.value;
+
+        if (secim === 'TEK') {
+            taksitAlanlari.classList.add('d-none');
+            tekrarBilgi.classList.add('d-none');
+            tutarInput.required = true;
+            tutarInput.placeholder = '';
+        } else if (secim === 'AYLIK_DEGISKEN') {
+            taksitAlanlari.classList.add('d-none');
+            tekrarBilgi.textContent = 'Süresiz tekrar eder. Her ay ödendiğinde sonraki ay otomatik açılır; tutar henüz belli değilse boş bırakabilirsiniz (0 ₺).';
+            tekrarBilgi.classList.remove('d-none');
+            tutarInput.required = false;
+            tutarInput.placeholder = 'Belli değilse boş bırakın';
+        } else {
+            taksitAlanlari.classList.remove('d-none');
+            tekrarBilgi.textContent = 'Taksit alanlarını boş bırakırsanız belirsiz süre (süresiz) boyunca her dönem otomatik yenilenir.';
+            tekrarBilgi.classList.remove('d-none');
+            tutarInput.required = true;
+            tutarInput.placeholder = '';
+        }
+    }
+
+    tekrarSelect.addEventListener('change', tekrarAlanlariniGuncelle);
+    tekrarAlanlariniGuncelle();
+});
+</script>
 {% endblock %}

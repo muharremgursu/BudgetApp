@@ -37,21 +37,30 @@
 <!-- Gelir / Gider / Tümü Butonları -->
 <div class="mb-2">
     <div class="btn-group btn-group-sm w-100 shadow-sm" role="group">
-        <a href="?type=all&filter={{ current_filter }}" class="btn btn-outline-dark {% if current_type == 'all' %}active{% endif %}">Tümü</a>
-        <a href="?type=gelir&filter={{ current_filter }}" class="btn btn-outline-success {% if current_type == 'gelir' %}active{% endif %}">Sadece Gelir</a>
-        <a href="?type=gider&filter={{ current_filter }}" class="btn btn-outline-danger {% if current_type == 'gider' %}active{% endif %}">Sadece Gider</a>
+        <a href="?type=all&filter={{ current_filter }}"
+            class="btn btn-outline-dark {% if current_type == 'all' %}active{% endif %}">Tümü</a>
+        <a href="?type=gelir&filter={{ current_filter }}"
+            class="btn btn-outline-success {% if current_type == 'gelir' %}active{% endif %}">Sadece Gelir</a>
+        <a href="?type=gider&filter={{ current_filter }}"
+            class="btn btn-outline-danger {% if current_type == 'gider' %}active{% endif %}">Sadece Gider</a>
     </div>
 </div>
 
 <!-- Filtre Butonları (Mobilde yatay kaydırılabilir) -->
 <div class="mb-3 overflow-auto w-100" style="white-space: nowrap; padding-bottom: 5px;">
     <div class="btn-group btn-group-sm" role="group">
-        <a href="?filter=today" class="btn btn-outline-primary {% if current_filter == 'today' %}active{% endif %}">Bugün</a>
-        <a href="?filter=3days" class="btn btn-outline-primary {% if current_filter == '3days' %}active{% endif %}">3 Gün</a>
-        <a href="?filter=7days" class="btn btn-outline-primary {% if current_filter == '7days' %}active{% endif %}">1 Hafta</a>
-        <a href="?filter=10days" class="btn btn-outline-primary {% if current_filter == '10days' %}active{% endif %}">10 Gün</a>
-        <a href="?filter=30days" class="btn btn-outline-primary {% if current_filter == '30days' %}active{% endif %}">30 Gün</a>
-        <button class="btn btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#customDateForm">
+        <a href="?filter=today"
+            class="btn btn-outline-primary {% if current_filter == 'today' %}active{% endif %}">Bugün</a>
+        <a href="?filter=3days" class="btn btn-outline-primary {% if current_filter == '3days' %}active{% endif %}">3
+            Gün</a>
+        <a href="?filter=7days" class="btn btn-outline-primary {% if current_filter == '7days' %}active{% endif %}">1
+            Hafta</a>
+        <a href="?filter=10days" class="btn btn-outline-primary {% if current_filter == '10days' %}active{% endif %}">10
+            Gün</a>
+        <a href="?filter=30days" class="btn btn-outline-primary {% if current_filter == '30days' %}active{% endif %}">30
+            Gün</a>
+        <button class="btn btn-outline-secondary" type="button" data-bs-toggle="collapse"
+            data-bs-target="#customDateForm">
             <i class="fa-solid fa-calendar-alt"></i> Özel
         </button>
     </div>
@@ -63,10 +72,14 @@
         <form method="GET" class="row g-2 align-items-center">
             <input type="hidden" name="filter" value="custom">
             <div class="col-5">
-                <input type="date" name="start_date" class="form-control form-control-sm" value="{{ start_date }}" required>
+                <input type="text" name="start_date" class="form-control form-control-sm tr-date-input"
+                    value="{{ start_date }}" placeholder="GG/AA/YYYY" maxlength="10" inputmode="numeric"
+                    autocomplete="off" required>
             </div>
             <div class="col-5">
-                <input type="date" name="end_date" class="form-control form-control-sm" value="{{ end_date }}" required>
+                <input type="text" name="end_date" class="form-control form-control-sm tr-date-input"
+                    value="{{ end_date }}" placeholder="GG/AA/YYYY" maxlength="10" inputmode="numeric"
+                    autocomplete="off" required>
             </div>
             <div class="col-2 text-end">
                 <button type="submit" class="btn btn-sm btn-primary w-100"><i class="fa-solid fa-search"></i></button>
@@ -77,52 +90,79 @@
 
 <!-- Bekleyen İşlemler Listesi -->
 {% if bekleyenler %}
-    <div class="list-group shadow-sm mb-4">
-        {% for islem in bekleyenler %}
-        <!-- Mevcut liste kodunuz aynen devam ediyor... -->
-        <div class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
-            <div>
-                <h6 class="mb-1">{{ islem.baslik }}</h6>
-                <small class="text-muted">
-                    <i class="fa-regular fa-calendar"></i> {{ islem.tarih|date:"d M Y" }} 
-                    {% if islem.toplam_taksit %}
-                        | {{ islem.mevcut_taksit }}/{{ islem.toplam_taksit }}. Ay
-                    {% endif %}
-                </small>
-            </div>
-            <div class="text-end d-flex align-items-center gap-2">
-                <span class="fw-bold {% if islem.islem_tipi == 'GELIR' %}text-success{% else %}text-danger{% endif %}">
-                    {% if islem.tutar == 0 %}Değişken{% else %}{{ islem.tutar|floatformat:2 }} ₺{% endif %}
-                </span>
-                
-                <form action="{% url 'islem_tamamla' islem.id %}" method="POST" class="d-inline">
-                    {% csrf_token %}
-                    {% if islem.tekrar_tipi == 'AYLIK_DEGISKEN' %}
-                        <div class="input-group input-group-sm mt-1" style="width: 120px;">
-                            <input type="number" step="0.01" name="net_tutar" class="form-control" placeholder="Tutar" required>
-                            <button type="submit" class="btn btn-success"><i class="fa-solid fa-check"></i></button>
-                        </div>
-                    {% else %}
-                        <button type="submit" class="btn btn-sm btn-success rounded-circle" title="Tamamlandı İşaretle">
-                            <i class="fa-solid fa-check"></i>
-                        </button>
-                    {% endif %}
-                </form>
-            </div>
+<div class="list-group shadow-sm mb-4">
+
+    {% for islem in bekleyenler %}
+    <!-- Mevcut liste kodunuz aynen devam ediyor... -->
+    <div class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+        <div>
+            <a href="{% url 'islem_duzenle' islem.id %}" class="text-decoration-none text-dark d-block">
+                <h6 class="mb-1">{{ islem.baslik }} <i class="fa-solid fa-pen text-muted ms-1"
+                        style="font-size: 0.8rem;"></i></h6>
+            </a>
+            <small class="text-muted">
+                <i class="fa-regular fa-calendar"></i> {{ islem.tarih|date:"d M Y" }}
+                {% if islem.toplam_taksit %}
+                | {{ islem.mevcut_taksit|default:1 }}/{{ islem.toplam_taksit }} Taksit
+                {% elif islem.tekrar_tipi != 'TEK' %}
+                | <i class="fa-solid fa-rotate"></i> {{ islem.get_tekrar_tipi_display }}
+                {% endif %}
+            </small>
         </div>
-        {% endfor %}
+        <div class="text-end d-flex align-items-center gap-2">
+            <span class="fw-bold {% if islem.islem_tipi == 'GELIR' %}text-success{% else %}text-danger{% endif %}">
+                {% if islem.tutar == 0 %}Değişken{% else %}{{ islem.tutar|floatformat:2 }} ₺{% endif %}
+            </span>
+
+            <form action="{% url 'islem_tamamla' islem.id %}" method="POST" class="d-inline">
+                {% csrf_token %}
+                {% if islem.tekrar_tipi == 'AYLIK_DEGISKEN' %}
+                <div class="input-group input-group-sm mt-1" style="width: 130px;">
+                    <input type="number" step="0.01" name="net_tutar" class="form-control" placeholder="Tutar"
+                        {% if islem.tutar > 0 %}value="{{ islem.tutar|stringformat:'.2f' }}"{% endif %} required>
+                    <button type="submit" class="btn btn-success"><i class="fa-solid fa-check"></i></button>
+                </div>
+                {% else %}
+                <button type="submit" class="btn btn-sm btn-success rounded-circle" title="Tamamlandı İşaretle">
+                    <i class="fa-solid fa-check"></i>
+                </button>
+                {% endif %}
+            </form>
+        </div>
     </div>
+    {% endfor %}
+
+    <!-- Toplam Satırı -->
+    <div
+        class="list-group-item list-group-item-secondary d-flex justify-content-between align-items-center fw-bold py-3">
+        <span class="text-dark">Liste Net Toplamı:</span>
+        <span
+            class="{% if gosterilen_toplam < 0 %}text-danger{% elif gosterilen_toplam > 0 %}text-success{% else %}text-dark{% endif %}">
+            {{ gosterilen_toplam|floatformat:2 }} ₺
+        </span>
+    </div>
+
+</div>
 {% else %}
-    <div class="alert alert-success text-center shadow-sm mb-4">Bu tarih aralığında bekleyen işlem bulunmuyor. Harika!</div>
+<div class="alert alert-success text-center shadow-sm mb-4">Bu tarih aralığında bekleyen işlem bulunmuyor. Harika!</div>
 {% endif %}
 
 <!-- Geçmiş İşlemler -->
-<h5 class="mb-3 text-secondary border-bottom pb-2">Son İşlemler</h5>
+<!-- Geçmiş İşlemler Başlığı ve Butonu -->
+<div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3 mt-4">
+    <h5 class="mb-0 text-secondary">Son İşlemler</h5>
+    <a href="{% url 'arsiv' %}" class="btn btn-sm btn-outline-primary">Tümünü Gör</a>
+</div>
+
 <div class="list-group shadow-sm mb-4">
     {% for islem in gecmis %}
     <div class="list-group-item d-flex justify-content-between align-items-center bg-light">
         <div>
-            <h6 class="mb-1 text-muted"><del>{{ islem.baslik }}</del></h6>
+            <!-- YENİ: Başlık tıklanabilir yapıldı ve ikon eklendi -->
+            <a href="{% url 'islem_duzenle' islem.id %}" class="text-decoration-none text-muted d-block">
+                <h6 class="mb-1"><del>{{ islem.baslik }}</del> <i class="fa-solid fa-pen ms-1"
+                        style="font-size: 0.8rem;"></i></h6>
+            </a>
             <small class="text-muted">{{ islem.tarih|date:"d M Y" }}</small>
         </div>
         <span class="text-muted">

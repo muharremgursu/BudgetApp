@@ -6,7 +6,8 @@
 <!-- Kullanıcı Bilgi Kartı -->
 <div class="card shadow-sm mb-4 border-0" style="background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);">
     <div class="card-body text-center text-white py-4">
-        <div class="bg-white text-primary rounded-circle d-inline-flex align-items-center justify-content-center mb-3 shadow" style="width: 70px; height: 70px; font-size: 1.8rem;">
+        <div class="bg-white text-primary rounded-circle d-inline-flex align-items-center justify-content-center mb-3 shadow"
+            style="width: 70px; height: 70px; font-size: 1.8rem;">
             <i class="fa-solid fa-user"></i>
         </div>
         <h5 class="card-title fw-bold mb-1">{{ request.user.username|title|default:"Kullanıcı" }}</h5>
@@ -16,11 +17,13 @@
 
 <!-- Ayarlar Menüsü -->
 <div class="list-group shadow-sm border-0 mb-4">
-    <a href="{% url 'kategori_yonet' %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-3">
+    <a href="{% url 'kategori_yonet' %}"
+        class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-3">
         <span><i class="fa-solid fa-tags text-primary me-2"></i> Kategorileri Yönet</span>
         <i class="fa-solid fa-chevron-right text-muted small"></i>
     </a>
-    <a href="#" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-3">
+    <a href="{% url 'disa_aktar_csv' %}"
+        class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-3">
         <span><i class="fa-solid fa-file-export text-success me-2"></i> Excel Olarak İndir</span>
         <i class="fa-solid fa-chevron-right text-muted small"></i>
     </a>

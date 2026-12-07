@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="text-secondary mb-0"><i class="fa-solid fa-box-archive"></i> Geçmiş İşlemler</h4>
+    <a href="{% url 'dashboard' %}" class="btn btn-sm btn-outline-secondary"><i class="fa-solid fa-arrow-left"></i>
+        Geri</a>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+
+
+        <!-- Arama Formu -->
+        <form method="GET" class="mb-4 position-relative">
+            <div class="input-group">
+                <!-- autocomplete="off" ekledik ki tarayıcının kendi çirkin önerileri çıkmasın -->
+                <input type="text" id="aramaKutusu" name="q" class="form-control"
+                    placeholder="İşlem başlığında ara (Örn: Su faturası)..." value="{{ query }}" autocomplete="off">
+                <button class="btn btn-primary" type="submit"><i class="fa-solid fa-search"></i> Ara</button>
+            </div>
+
+            <!-- Önerme (Autocomplete) Kutusu -->
+            <ul id="onermeListesi" class="list-group position-absolute w-100 shadow-lg"
+                style="top: 100%; z-index: 1000; display: none;">
+                <!-- JavaScript ile öneriler buraya dolacak -->
+            </ul>
+        </form>
+
+        <!-- Arşiv Listesi -->
+        <div class="list-group shadow-sm">
+            {% for islem in gecmis_islemler %}
+            <div class="list-group-item d-flex justify-content-between align-items-center bg-light">
+                <div>
+                    <!-- Detay/Düzenleme Linki -->
+                    <a href="{% url 'islem_duzenle' islem.id %}" class="text-decoration-none text-muted d-block">
+                        <h6 class="mb-1"><del>{{ islem.baslik }}</del> <i class="fa-solid fa-pen ms-1"
+                                style="font-size: 0.8rem;"></i></h6>
+                    </a>
+                    <small class="text-muted">
+                        {{ islem.tarih|date:"d M Y" }} | {{ islem.kategori.isim|default:"Kategorisiz" }}
+                    </small>
+                </div>
+                <span class="{% if islem.islem_tipi == 'GELIR' %}text-success{% else %}text-danger{% endif %} fw-bold">
+                    {{ islem.tutar|floatformat:2 }} ₺
+                </span>
+            </div>
+            {% empty %}
+            <div class="alert alert-info text-center mb-0">Aradığınız kriterlere uygun geçmiş işlem bulunamadı.</div>
+            {% endfor %}
+        </div>
+
+
+    </div>
+</div>
+
+<!-- Saf JavaScript (Vanilla JS) ile Önerme Mantığı -->
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const aramaKutusu = document.getElementById('aramaKutusu');
+        const onermeListesi = document.getElementById('onermeListesi');
+
+        aramaKutusu.addEventListener('input', function () {
+            const query = this.value.trim();
+
+            // En az 2 harf yazılmadan arama yapma
+            if (query.length < 2) {
+                onermeListesi.style.display = 'none';
+                return;
+            }
+
+            // API'ye sorgu at
+            fetch(`/api/ara/?q=${encodeURIComponent(query)}`)
+                .then(response => response.json())
+                .then(data => {
+                    onermeListesi.innerHTML = '';
+                    if (data.suggestions.length > 0) {
+                        data.suggestions.forEach(item => {
+                            const li = document.createElement('li');
+                            li.className = 'list-group-item list-group-item-action text-muted fw-semibold';
+                            li.style.cursor = 'pointer';
+                            li.textContent = item;
+
+                            // Öneriye tıklanınca input'a yazdır ve formu postala
+                            li.addEventListener('click', function () {
+                                aramaKutusu.value = item;
+                                onermeListesi.style.display = 'none';
+                                aramaKutusu.form.submit();
+                            });
+
+                            onermeListesi.appendChild(li);
+                        });
+                        onermeListesi.style.display = 'block';
+                    } else {
+                        onermeListesi.style.display = 'none';
+                    }
+                });
+        });
+
+        // Ekranda başka bir yere tıklanınca öneri kutusunu gizle
+        document.addEventListener('click', function (e) {
+            if (!aramaKutusu.contains(e.target) && !onermeListesi.contains(e.target)) {
+                onermeListesi.style.display = 'none';
+            }
+        });
+    });
+</script>
+
+
+{% endblock %}

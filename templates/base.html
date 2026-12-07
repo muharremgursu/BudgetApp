@@ -24,7 +24,9 @@
     <!-- Üst Bar -->
     <nav class="navbar navbar-dark bg-primary shadow-sm">
         <div class="container-fluid">
-            <span class="navbar-brand mb-0 h1"><i class="fa-solid fa-wallet"></i> Bütçem</span>
+            <a href="{% url 'dashboard' %}">
+                <span class="navbar-brand mb-0 h1"><i class="fa-solid fa-wallet"></i> Bütçem</span>
+            </a>
         </div>
     </nav>
 
@@ -50,5 +52,109 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        function trTarihToIso(deger) {
+            const eslesme = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(deger.trim());
+            if (!eslesme) return null;
+            const gun = parseInt(eslesme[1], 10);
+            const ay = parseInt(eslesme[2], 10);
+            const yil = parseInt(eslesme[3], 10);
+            const d = new Date(yil, ay - 1, gun);
+            if (d.getFullYear() !== yil || d.getMonth() !== ay - 1 || d.getDate() !== gun) {
+                return null;
+            }
+            return `${eslesme[3]}-${eslesme[2]}-${eslesme[1]}`;
+        }
+
+        function isoToTrTarih(iso) {
+            const eslesme = /^(\d{4})-(\d{2})-(\d{2})$/.exec((iso || '').trim());
+            if (!eslesme) return '';
+            return `${eslesme[3]}/${eslesme[2]}/${eslesme[1]}`;
+        }
+
+        function formatTrTarihInput(ham) {
+            const isoEslesme = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ham.trim());
+            if (isoEslesme) {
+                return `${isoEslesme[3]}/${isoEslesme[2]}/${isoEslesme[1]}`;
+            }
+            const rakamlar = ham.replace(/\D/g, '').slice(0, 8);
+            if (rakamlar.length <= 2) return rakamlar;
+            if (rakamlar.length <= 4) return `${rakamlar.slice(0, 2)}/${rakamlar.slice(2)}`;
+            return `${rakamlar.slice(0, 2)}/${rakamlar.slice(2, 4)}/${rakamlar.slice(4)}`;
+        }
+
+        document.querySelectorAll('.tr-date-input').forEach(function (input) {
+            // Mevcut değer ISO geldiyse GG/AA/YYYY'ye çevir
+            if (/^\d{4}-\d{2}-\d{2}$/.test(input.value)) {
+                input.value = isoToTrTarih(input.value);
+            }
+
+            // Takvim seçici ikonu ekle (input-group ile sar)
+            const kucukMu = input.classList.contains('form-control-sm');
+            const grup = document.createElement('div');
+            grup.className = kucukMu ? 'input-group input-group-sm' : 'input-group';
+            input.parentNode.insertBefore(grup, input);
+            grup.appendChild(input);
+
+            const buton = document.createElement('span');
+            buton.className = 'input-group-text position-relative overflow-hidden px-2 bg-white';
+            buton.style.cursor = 'pointer';
+            buton.title = 'Takvimden seç';
+            buton.innerHTML = '<i class="fa-regular fa-calendar text-secondary"></i>';
+
+            const picker = document.createElement('input');
+            picker.type = 'date';
+            picker.tabIndex = -1;
+            picker.setAttribute('aria-label', 'Takvimden tarih seç');
+            picker.className = 'position-absolute top-0 start-0 w-100 h-100 opacity-0';
+            picker.style.cursor = 'pointer';
+            buton.appendChild(picker);
+            grup.appendChild(buton);
+
+            function dogrula() {
+                const val = input.value.trim();
+                if (!val) {
+                    input.setCustomValidity('');
+                    return;
+                }
+                if (!trTarihToIso(val)) {
+                    input.setCustomValidity('Geçerli bir tarih girin (GG/AA/YYYY).');
+                } else {
+                    input.setCustomValidity('');
+                }
+            }
+
+            input.addEventListener('input', function () {
+                const onceki = input.value;
+                const formatli = formatTrTarihInput(onceki);
+                if (onceki !== formatli) {
+                    input.value = formatli;
+                }
+                dogrula();
+            });
+
+            input.addEventListener('blur', dogrula);
+
+            buton.addEventListener('click', function () {
+                const iso = trTarihToIso(input.value);
+                if (iso) {
+                    picker.value = iso;
+                }
+                if (typeof picker.showPicker === 'function') {
+                    try { picker.showPicker(); } catch (e) {}
+                }
+            });
+
+            picker.addEventListener('change', function () {
+                if (picker.value) {
+                    input.value = isoToTrTarih(picker.value);
+                    input.setCustomValidity('');
+                    input.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            });
+        });
+    });
+    </script>
 </body>
 </html>

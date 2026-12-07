@@ -5,6 +5,20 @@ from .models import FinansalIslem
 from django.db.models import Sum, Q
 from .models import FinansalIslem, Kategori
 from .forms import FinansalIslemForm, KategoriForm
+from django.http import JsonResponse, HttpResponse
+import csv
+
+
+
+def tarih_ayristir(tarih_str):
+    if not tarih_str:
+        return None
+    for fmt in ('%d/%m/%Y', '%d.%m.%Y', '%d-%m-%Y', '%Y-%m-%d'):
+        try:
+            return datetime.strptime(tarih_str.strip(), fmt).date()
+        except ValueError:
+            continue
+    return None
 
 
 def dashboard(request):
@@ -26,12 +40,11 @@ def dashboard(request):
     elif filter_type == 'custom':
         custom_start = request.GET.get('start_date')
         custom_end = request.GET.get('end_date')
-        if custom_start and custom_end:
-            try:
-                start_date = datetime.strptime(custom_start, '%Y-%m-%d').date()
-                end_date = datetime.strptime(custom_end, '%Y-%m-%d').date()
-            except ValueError:
-                end_date = bugun + timedelta(days=30)
+        parsed_start = tarih_ayristir(custom_start)
+        parsed_end = tarih_ayristir(custom_end)
+        if parsed_start and parsed_end:
+            start_date = parsed_start
+            end_date = parsed_end
         else:
             end_date = bugun + timedelta(days=30)
     else:
@@ -51,6 +64,19 @@ def dashboard(request):
         bekleyenler = bekleyenler.filter(islem_tipi='GIDER')
 
     bekleyenler = bekleyenler.order_by('tarih')
+
+    # YENİ: Gelir/Gider durumuna göre ek filtreleme yap
+    if transaction_type == 'gelir':
+        bekleyenler = bekleyenler.filter(islem_tipi='GELIR')
+    elif transaction_type == 'gider':
+        bekleyenler = bekleyenler.filter(islem_tipi='GIDER')
+
+    bekleyenler = bekleyenler.order_by('tarih')
+
+    # DÜZELTME: Liste toplamını hesaplarken giderleri eksi olarak değerlendir
+    liste_gelir = bekleyenler.filter(islem_tipi='GELIR').aggregate(Sum('tutar'))['tutar__sum'] or 0
+    liste_gider = bekleyenler.filter(islem_tipi='GIDER').aggregate(Sum('tutar'))['tutar__sum'] or 0
+    gosterilen_toplam = liste_gelir - liste_gider    
 
     # Geçmiş ve özet hesaplamaları aynen kalıyor
     gecmis = FinansalIslem.objects.filter(durum='TAMAMLANDI').order_by('-guncellenme_tarihi')[:10]
@@ -72,8 +98,10 @@ def dashboard(request):
         # Filtre durumlarını şablona gönder
         'current_filter': filter_type, 
         'current_type': transaction_type, # YENİ
-        'start_date': start_date.strftime('%Y-%m-%d'),
-        'end_date': end_date.strftime('%Y-%m-%d'),
+        'start_date': start_date.strftime('%d/%m/%Y'),
+        'end_date': end_date.strftime('%d/%m/%Y'),
+
+        'gosterilen_toplam': gosterilen_toplam,
     }
     return render(request, 'finance/dashboard.html', context)
 
@@ -142,3 +170,88 @@ def kategori_sil(request, kategori_id):
     kategori.delete()
     return redirect('kategori_yonet')
 
+
+def islem_duzenle(request, islem_id):
+    islem = get_object_or_404(FinansalIslem, id=islem_id)
+    
+    if request.method == 'POST':
+        form = FinansalIslemForm(request.POST, instance=islem)
+        if form.is_valid():
+            form.save()
+            return redirect('dashboard')
+    else:
+        form = FinansalIslemForm(instance=islem)
+        
+    return render(request, 'finance/islem_duzenle.html', {'form': form, 'islem': islem})
+
+def islem_sil(request, islem_id):
+    islem = get_object_or_404(FinansalIslem, id=islem_id)
+    islem.delete()
+    return redirect('dashboard')
+
+def turkish_lower(text):
+    if not text:
+        return ""
+    text = text.replace('İ', 'i').replace('I', 'ı')
+    text = text.replace('Ğ', 'ğ').replace('Ü', 'ü').replace('Ş', 'ş').replace('Ö', 'ö').replace('Ç', 'ç')
+    return text.lower()
+
+def arsiv(request):
+    query = request.GET.get('q', '')
+    # Tüm tamamlanmış işlemleri çekiyoruz
+    gecmis_islemler = FinansalIslem.objects.filter(durum='TAMAMLANDI').order_by('-tarih')
+    
+    if query:
+        # SQLite'ın Türkçe sorununu aşmak için filtrelemeyi Python listesi ile yapıyoruz
+        q_lower = turkish_lower(query)
+        gecmis_islemler = [islem for islem in gecmis_islemler if q_lower in turkish_lower(islem.baslik)]
+        
+    return render(request, 'finance/arsiv.html', {'gecmis_islemler': gecmis_islemler, 'query': query})
+
+# Arama çubuğuna yazarken anlık öneriler (autocomplete) sunacak API
+def islem_ara_api(request):
+    query = request.GET.get('q', '')
+    if query:
+        q_lower = turkish_lower(query)
+        tum_basliklar = FinansalIslem.objects.filter(durum='TAMAMLANDI').values_list('baslik', flat=True)
+        
+        # Eşleşenleri bul ve aynı olanları tekilleştir (set ile)
+        sonuclar = list(set([baslik for baslik in tum_basliklar if q_lower in turkish_lower(baslik)]))
+        return JsonResponse({'suggestions': sonuclar[:10]}) # Sadece ilk 10 öneriyi gönder
+    return JsonResponse({'suggestions': []})
+
+
+
+# Verileri CSV/Excel olarak indirme fonksiyonu
+def disa_aktar_csv(request):
+    # Excel'in Türkçe karakterleri (ş, ğ, İ vb.) bozmaması için 'utf-8-sig' kullanıyoruz
+    response = HttpResponse(content_type='text/csv; charset=utf-8-sig')
+    response['Content-Disposition'] = 'attachment; filename="butce_gecmisi.csv"'
+
+    # Excel'in sütunları otomatik tanıması için ayırıcı olarak noktalı virgül (;) seçiyoruz
+    writer = csv.writer(response, delimiter=';')
+    
+    # Excel tablosunun en üstündeki başlık satırı
+    writer.writerow(['İşlem ID', 'Başlık', 'İşlem Tipi', 'Kategori', 'Tutar (TL)', 'Tarih', 'Durum', 'Tekrar Tipi'])
+    
+    # Tüm işlemleri yeniden eskiye doğru çekiyoruz (İsterseniz sadece TAMAMLANDI olanları da filtreleyebilirsiniz)
+    islemler = FinansalIslem.objects.all().order_by('-tarih')
+    
+    for islem in islemler:
+        kategori_isim = islem.kategori.isim if islem.kategori else 'Kategorisiz'
+        
+        # Türkiye bölgesel ayarlarında Excel'in ondalık sayıları tanıması için noktayı virgüle çeviriyoruz
+        tutar_str = str(islem.tutar).replace('.', ',')
+        
+        writer.writerow([
+            islem.id,
+            islem.baslik,
+            islem.get_islem_tipi_display(),  # 'GIDER' yerine 'Gider' yazdırır
+            kategori_isim,
+            tutar_str,
+            islem.tarih.strftime('%d.%m.%Y'), # Tarihi 31.12.2026 formatına çevirir
+            islem.get_durum_display(),
+            islem.get_tekrar_tipi_display()
+        ])
+        
+    return response

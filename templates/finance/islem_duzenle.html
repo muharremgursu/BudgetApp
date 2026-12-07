@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="text-secondary mb-0"><i class="fa-solid fa-pen-to-square"></i> İşlemi Düzenle</h4>
+    <a href="{% url 'dashboard' %}" class="btn btn-sm btn-outline-secondary"><i class="fa-solid fa-arrow-left"></i>
+        İptal</a>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form method="POST">
+            {% csrf_token %}
+
+            {% if form.errors %}
+            <div class="alert alert-danger py-2 small">
+                {% for field in form %}
+                    {% for error in field.errors %}
+                        <div><strong>{{ field.label }}:</strong> {{ error }}</div>
+                    {% endfor %}
+                {% endfor %}
+                {% for error in form.non_field_errors %}
+                    <div>{{ error }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="mb-3">
+                <label class="form-label text-muted small mb-1">Başlık</label>
+                {{ form.baslik }}
+            </div>
+
+            <div class="row">
+                <div class="col-6 mb-3">
+                    <label class="form-label text-muted small mb-1">İşlem Tipi</label>
+                    {{ form.islem_tipi }}
+                </div>
+                <div class="col-6 mb-3">
+                    <label class="form-label text-muted small mb-1">Kategori</label>
+                    {{ form.kategori }}
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-6 mb-3">
+                    <label class="form-label text-muted small mb-1">Tutar (₺)</label>
+                    {{ form.tutar }}
+                </div>
+                <div class="col-6 mb-3">
+                    <label class="form-label text-muted small mb-1">Tarih</label>
+                    {{ form.tarih }}
+                </div>
+            </div>
+
+            <hr class="text-muted">
+
+            <div class="mb-3">
+                <label class="form-label text-muted small mb-1">Tekrar Tipi</label>
+                {{ form.tekrar_tipi }}
+                <div id="tekrarBilgi" class="form-text text-primary small mt-1 d-none"></div>
+            </div>
+
+            <div id="taksitAlanlari" class="row d-none">
+                <div class="col-6 mb-3">
+                    <label class="form-label text-muted small mb-1">Mevcut Taksit</label>
+                    {{ form.mevcut_taksit }}
+                </div>
+                <div class="col-6 mb-3">
+                    <label class="form-label text-muted small mb-1">Toplam Taksit</label>
+                    {{ form.toplam_taksit }}
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label text-muted small mb-1">Durum</label>
+                {{ form.durum }}
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100 fw-bold">
+                    <i class="fa-solid fa-save"></i> Güncelle
+                </button>
+                <a href="{% url 'islem_sil' islem.id %}" class="btn btn-danger px-4"
+                    onclick="return confirm('Bu işlemi silmek istediğinize emin misiniz?');" title="İşlemi Sil">
+                    <i class="fa-solid fa-trash"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const tekrarSelect = document.getElementById('id_tekrar_tipi');
+    const taksitAlanlari = document.getElementById('taksitAlanlari');
+    const tekrarBilgi = document.getElementById('tekrarBilgi');
+    const tutarInput = document.getElementById('id_tutar');
+
+    function tekrarAlanlariniGuncelle() {
+        const secim = tekrarSelect.value;
+
+        if (secim === 'TEK') {
+            taksitAlanlari.classList.add('d-none');
+            tekrarBilgi.classList.add('d-none');
+            tutarInput.required = true;
+            tutarInput.placeholder = '';
+        } else if (secim === 'AYLIK_DEGISKEN') {
+            taksitAlanlari.classList.add('d-none');
+            tekrarBilgi.textContent = 'Süresiz tekrar eder. Her ay ödendiğinde sonraki ay otomatik açılır; tutar henüz belli değilse boş bırakabilirsiniz (0 ₺).';
+            tekrarBilgi.classList.remove('d-none');
+            tutarInput.required = false;
+            tutarInput.placeholder = 'Belli değilse boş bırakın';
+        } else {
+            taksitAlanlari.classList.remove('d-none');
+            tekrarBilgi.textContent = 'Taksit alanlarını boş bırakırsanız belirsiz süre (süresiz) boyunca her dönem otomatik yenilenir.';
+            tekrarBilgi.classList.remove('d-none');
+            tutarInput.required = true;
+            tutarInput.placeholder = '';
+        }
+    }
+
+    tekrarSelect.addEventListener('change', tekrarAlanlariniGuncelle);
+    tekrarAlanlariniGuncelle();
+});
+</script>
+{% endblock %}

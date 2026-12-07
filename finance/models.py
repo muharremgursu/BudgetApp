@@ -19,7 +19,10 @@ class FinansalIslem(models.Model):
     TEKRAR_TIPLERI = [
         ('TEK', 'Tek Seferlik'),
         ('AYLIK_SABIT', 'Aylık (Sabit Tutar)'),
-        ('AYLIK_DEGISKEN', 'Aylık (Değişken Tutar)'),
+        ('AYLIK_DEGISKEN', 'Aylık (Değişken - Fatura / Kredi Kartı)'),
+        ('UC_AYLIK', '3 Ayda Bir'),
+        ('ALTI_AYLIK', '6 Ayda Bir'),
+        ('YILLIK', 'Yıllık'),
     ]
 
     DURUM_SECENEKLERI = [
